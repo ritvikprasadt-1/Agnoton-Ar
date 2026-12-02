@@ -1,0 +1,30 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  web:
+    name: web prototype
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Typecheck and build
+        run: npm run build
+      - name: Tests
+        run: npm test
+      - name: Secret scan
+        run: |
+          if grep -rInE "(sk-[a-zA-Z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}|ghp_[a-zA-Z0-9]{30,})" src docs README.md AGENTS.md; then
+            echo "Possible secret committed"; exit 1
+          fi
+          echo "No provider keys found"
+      - name: Bundle size report
+        run: du -h dist/assets/*.js | sort -h
